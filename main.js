@@ -1,13 +1,10 @@
-function createUser(id, name, email, isActive) {
-    if (isActive === void 0) { isActive = true; }
-    return { id: id, name: name, email: email, isActive: isActive };
+export function createUser(id, name, email, isActive = true) {
+    return { id, name, email, isActive };
 }
-function createBook(book) {
+export function createBook(book) {
     return book;
 }
-var bookWithYear = createBook({ title: "Book", author: "Author", year: 1867, genre: "fiction" });
-var bookWithoutYear = createBook({ title: "Book", author: "Author", genre: "non-fiction" });
-function calculateArea(shape, value) {
+export function calculateArea(shape, value) {
     if (shape === 'circle') {
         return Math.PI * value * value;
     }
@@ -15,32 +12,27 @@ function calculateArea(shape, value) {
         return value * value;
     }
 }
-function getStatusColor(status) {
+export function getStatusColor(status) {
     switch (status) {
         case 'active': return 'green';
         case 'inactive': return 'red';
         case 'new': return 'blue';
     }
 }
-var capitalizeFirst = function (str, uppercase) {
-    if (uppercase === void 0) { uppercase = false; }
-    var result = str.charAt(0).toUpperCase() + str.slice(1);
+export const capitalizeFirst = (str, uppercase = false) => {
+    let result = str.charAt(0).toUpperCase() + str.slice(1);
     return uppercase ? result.toUpperCase() : result;
 };
-var trimAndFormat = function (str, uppercase) {
-    if (uppercase === void 0) { uppercase = false; }
-    var result = str.trim();
+export const trimAndFormat = (str, uppercase = false) => {
+    let result = str.trim();
     return uppercase ? result.toUpperCase() : result;
 };
 // 6
-function getFirstElement(arr) {
+export function getFirstElement(arr) {
     return arr[0];
 }
-var numFirst = getFirstElement([1, 10, 100]);
-var strFirst = getFirstElement(['a', 'b', 'c']);
-var empty = getFirstElement([]);
-function findById(items, id) {
-    for (var i = 0; i < items.length; i++) {
+export function findById(items, id) {
+    for (let i = 0; i < items.length; i++) {
         if (items[i].id === id) {
             return items[i];
         }
@@ -48,11 +40,11 @@ function findById(items, id) {
     return undefined;
 }
 console.log(".....1.....");
-var user = createUser(1, "Владимир", "volodimir1445test.com");
+const user = createUser(1, "Владимир", "volodimir1445test.com");
 console.log(user);
 console.log(".....2.....");
-var book1 = createBook({ title: "Капитанская дочка", author: "Пушкин", year: 1949, genre: "fiction" });
-var book2 = createBook({ title: "Книга", author: "Автор", genre: "non-fiction" });
+const book1 = createBook({ title: "Капитанская дочка", author: "Пушкин", year: 1949, genre: "fiction" });
+const book2 = createBook({ title: "Книга", author: "Автор", genre: "non-fiction" });
 console.log("С годом:", book1);
 console.log("Без года:", book2);
 console.log(".....3.....");
@@ -70,7 +62,7 @@ console.log("Числа:", getFirstElement([1, 10, 100]));
 console.log("Строки:", getFirstElement(["a", "b", "c"]));
 console.log("Пустой массив:", getFirstElement([]));
 console.log(".....7.....");
-var items = [
+const items = [
     { id: 1, name: "Андрей" },
     { id: 2, name: "Никита" },
     { id: 3, name: "Ванч" }

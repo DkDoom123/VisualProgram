@@ -1,34 +1,31 @@
 // 1
-interface User {
+export interface User {
     id: number;
     name: string;
     email?: string;
     isActive?: boolean;
 }
 
-function createUser(id: number, name: string, email?: string, isActive: boolean = true): User {
+export function createUser(id: number, name: string, email?: string, isActive: boolean = true): User {
     return { id, name, email, isActive };
 }
 
 // 2
-interface Book {
+export interface Book {
     title: string;
     author: string; 
     year?: number;
     genre: 'fiction' | 'non-fiction';
 }
 
-function createBook(book: Book): Book {
+export function createBook(book: Book): Book {
     return book;
 }
 
-const bookWithYear = createBook({ title: "Book", author: "Author", year: 1867, genre: "fiction" });
-const bookWithoutYear = createBook({ title: "Book", author: "Author", genre: "non-fiction" });
-
 // 3
-function calculateArea(shape: 'circle', radius: number): number;
-function calculateArea(shape: 'square', side: number): number;
-function calculateArea(shape: 'circle' | 'square', value: number): number {
+export function calculateArea(shape: 'circle', radius: number): number;
+export function calculateArea(shape: 'square', side: number): number;
+export function calculateArea(shape: 'circle' | 'square', value: number): number {
     if (shape === 'circle') {
         return Math.PI * value * value;
     } else {
@@ -39,7 +36,7 @@ function calculateArea(shape: 'circle' | 'square', value: number): number {
 // 4
 type Status = 'active' | 'inactive' | 'new';
 
-function getStatusColor(status: Status): string {
+export function getStatusColor(status: Status): string {
     switch (status) {
         case 'active': return 'green';
         case 'inactive': return 'red';
@@ -50,31 +47,27 @@ function getStatusColor(status: Status): string {
 // 5
 type StringFormatter = (str: string, uppercase?: boolean) => string;
 
-const capitalizeFirst: StringFormatter = (str, uppercase = false) => {
+export const capitalizeFirst: StringFormatter = (str, uppercase = false) => {
     let result = str.charAt(0).toUpperCase() + str.slice(1);
     return uppercase ? result.toUpperCase() : result;
 };
 
-const trimAndFormat: StringFormatter = (str, uppercase = false) => {
+export const trimAndFormat: StringFormatter = (str, uppercase = false) => {
     let result = str.trim();
     return uppercase ? result.toUpperCase() : result;
 };
 
 // 6
-function getFirstElement<T>(arr: T[]): T | undefined {
+export function getFirstElement<T>(arr: T[]): T | undefined {
     return arr[0];
 }
-
-const numFirst = getFirstElement([1, 10, 100]);
-const strFirst = getFirstElement(['a', 'b', 'c']);
-const empty = getFirstElement([]);
 
 // 7
 interface HasId {
     id: number;
 }
 
-function findById<T extends HasId>(items: T[], id: number): T | undefined {
+export function findById<T extends HasId>(items: T[], id: number): T | undefined {
     for (let i = 0; i < items.length; i++) {
         if (items[i].id === id) {
             return items[i];
@@ -82,6 +75,7 @@ function findById<T extends HasId>(items: T[], id: number): T | undefined {
     }
     return undefined;
 }
+
 console.log(".....1.....");
 const user = createUser(1, "Владимир", "volodimir1445test.com");
 console.log(user);
