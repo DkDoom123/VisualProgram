@@ -1,102 +1,72 @@
-import { describe, it, expect } from 'vitest';
-import { createUser, createBook, calculateArea, getStatusColor, capitalizeFirst, trimAndFormat, getFirstElement, findById } from './main';
+// main.test.ts
+import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { csvToJSON, formatCSVFileToJSONFile } from './main';
+import { readFile, writeFile } from 'node:fs/promises';
 
-describe('createUser - создание пользователя', () => {
-    it('должен создать пользователя со всеми параметрами', () => {
-        const user = createUser(1, 'Вася', 'Vasya14@mail.com', true);
-        expect(user).toEqual({ id: 1, name: 'Вася', email: 'Vasya14@mail.com', isActive: true });
+vi.mock('node:fs/promises', () => ({
+    readFile: vi.fn(),
+    writeFile: vi.fn()
+}));
+
+describe('csvToJSON', () => {
+    // 1. ТЕСТ НА КОРРЕКТНЫЕ ДАННЫЕ (пример из задания)
+    it('should convert CSV to JSON correctly', () => {
+        const input = ["p1;p2;p3:p4", "1;A;b;c", "2;B;v;d"];
+        const result = csvToJSON(input, ';');
+        
+        expect(result).toEqual([
+            { p1: 1, p2: 'A', p3: 'b', 'p3:p4': 'c' },
+            { p1: 2, p2: 'B', p3: 'v', 'p3:p4': 'd' }
+        ]);
     });
 
-    it('должен создать пользователя без email', () => {
-        const user = createUser(2, 'Никитка');
-        expect(user).toEqual({ id: 2, name: 'Никитка', email: undefined, isActive: true });
+    // 2. ТЕСТ НА НЕСООТВЕТСТВИЕ КОЛИЧЕСТВА СТОЛБЦОВ
+    it('should throw error when column count mismatch', () => {
+        const input = ['p1;p2;p3', '1;A'];
+        expect(() => csvToJSON(input, ';')).toThrow();
     });
 
-    it('должен создать неактивного пользователя', () => {
-        const user = createUser(3, 'Андрей', 'Andrew@mail.com', false);
-        expect(user).toEqual({ id: 3, name: 'Андрей', email: 'Andrew@mail.com', isActive: false });
-    });
-});
-
-describe('createBook - создание книги', () => {
-    it('должен создать книгу со всеми полями', () => {
-        const book = createBook({ title: 'Тестовая книга', author: 'Автор', year: 2024, genre: 'fiction' });
-        expect(book).toEqual({ title: 'Тестовая книга', author: 'Автор', year: 2024, genre: 'fiction' });
-    });
-
-    it('должен создать книгу без года', () => {
-        const book = createBook({ title: 'Тестовая книга', author: 'Автор', genre: 'non-fiction' });
-        expect(book).toEqual({ title: 'Тестовая книга', author: 'Автор', genre: 'non-fiction' });
-    });
-});
-
-describe('calculateArea - вычисление площади', () => {
-    it('должен правильно вычислять площадь круга', () => {
-        expect(calculateArea('circle', 5)).toBeCloseTo(Math.PI * 25);
-    });
-
-    it('должен правильно вычислять площадь квадрата', () => {
-        expect(calculateArea('square', 5)).toBe(25);
+    // 3. ТЕСТ НА ПУСТОЙ ВХОДНОЙ МАССИВ
+    it('should throw error on empty input', () => {
+        expect(() => csvToJSON([], ';')).toThrow();
     });
 });
 
-describe('getStatusColor - получение цвета статуса', () => {
-    it('должен возвращать зеленый для активного статуса', () => {
-        expect(getStatusColor('active')).toBe('green');
+describe('formatCSVFileToJSONFile', () => {
+    const mockReadFile = readFile as unknown as ReturnType<typeof vi.fn>;
+    const mockWriteFile = writeFile as unknown as ReturnType<typeof vi.fn>;
+
+    beforeEach(() => {
+        vi.clearAllMocks();
     });
 
-    it('должен возвращать красный для неактивного статуса', () => {
-        expect(getStatusColor('inactive')).toBe('red');
+    // 4. ТЕСТ НА УСПЕШНОЕ ПРЕОБРАЗОВАНИЕ (с моками readFile/writeFile)
+    it('should read CSV and write JSON with correct parameters', async () => {
+        const mockCSVContent = 'p1;p2;p3\n1;A;b\n2;B;v';
+        mockReadFile.mockResolvedValue(mockCSVContent);
+
+        await formatCSVFileToJSONFile('input.csv', 'output.json', ';');
+
+        // Проверяем, что readFile вызван правильно
+        expect(mockReadFile).toHaveBeenCalledWith('input.csv', 'utf-8');
+        
+        // Проверяем, что writeFile вызван с правильными параметрами
+        expect(mockWriteFile).toHaveBeenCalledWith(
+            'output.json',
+            JSON.stringify([
+                { p1: 1, p2: 'A', p3: 'b' },
+                { p1: 2, p2: 'B', p3: 'v' }
+            ], null, 2),
+            'utf-8'
+        );
     });
 
-    it('должен возвращать синий для нового статуса', () => {
-        expect(getStatusColor('new')).toBe('blue');
-    });
-});
+    // 5. ТЕСТ НА ОШИБКУ (файл не найден)
+    it('should throw error when file reading fails', async () => {
+        mockReadFile.mockRejectedValue(new Error('File not found'));
 
-describe('capitalizeFirst - первая буква заглавная', () => {
-    it('должен делать первую букву заглавной', () => {
-        expect(capitalizeFirst('привет')).toBe('Привет');
-    });
-
-    it('должен преобразовывать всю строку в верхний регистр если указано true', () => {
-        expect(capitalizeFirst('привет', true)).toBe('ПРИВЕТ');
-    });
-});
-
-describe('trimAndFormat - обрезка пробелов и форматирование', () => {
-    it('должен обрезать пробелы в начале и конце', () => {
-        expect(trimAndFormat('  привет мир  ')).toBe('привет мир');
-    });
-
-    it('должен обрезать пробелы и преобразовать в верхний регистр', () => {
-        expect(trimAndFormat('  привет мир  ', true)).toBe('ПРИВЕТ МИР');
-    });
-});
-
-describe('getFirstElement - получение первого элемента', () => {
-    it('должен возвращать первый элемент массива', () => {
-        expect(getFirstElement([1, 2, 3])).toBe(1);
-        expect(getFirstElement(['а', 'б', 'в'])).toBe('а');
-    });
-
-    it('должен возвращать undefined для пустого массива', () => {
-        expect(getFirstElement([])).toBeUndefined();
-    });
-});
-
-describe('findById - поиск по идентификатору', () => {
-    const элементы = [
-        { id: 1, name: 'Элемент 1' },
-        { id: 2, name: 'Элемент 2' },
-        { id: 3, name: 'Элемент 3' }
-    ];
-
-    it('должен находить элемент по id', () => {
-        expect(findById(элементы, 2)).toEqual({ id: 2, name: 'Элемент 2' });
-    });
-
-    it('должен возвращать undefined если элемент не найден', () => {
-        expect(findById(элементы, 99)).toBeUndefined();
+        await expect(
+            formatCSVFileToJSONFile('input.csv', 'output.json', ';')
+        ).rejects.toThrow();
     });
 });

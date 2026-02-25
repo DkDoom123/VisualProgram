@@ -1,114 +1,88 @@
-// 1
-export interface User {
-    id: number;
-    name: string;
-    email?: string;
-    isActive?: boolean;
-}
+// main.ts
+import { readFile, writeFile } from 'node:fs/promises';
 
-export function createUser(id: number, name: string, email?: string, isActive: boolean = true): User {
-    return { id, name, email, isActive };
-}
-
-// 2
-export interface Book {
-    title: string;
-    author: string; 
-    year?: number;
-    genre: 'fiction' | 'non-fiction';
-}
-
-export function createBook(book: Book): Book {
-    return book;
-}
-
-// 3
-export function calculateArea(shape: 'circle', radius: number): number;
-export function calculateArea(shape: 'square', side: number): number;
-export function calculateArea(shape: 'circle' | 'square', value: number): number {
-    if (shape === 'circle') {
-        return Math.PI * value * value;
-    } else {
-        return value * value;
+/**
+ * Преобразует CSV данные в массив объектов JSON
+ * @param input - массив строк CSV (первая строка - заголовки)
+ * @param delimiter - разделитель столбцов
+ * @returns массив объектов с данными
+ * @throws Error при некорректном формате
+ */
+export function csvToJSON(input: string[], delimiter: string): Record<string, string | number>[] {
+    if (!input || input.length === 0) {
+        throw new Error('Input array is empty');
     }
-}
 
-// 4
-type Status = 'active' | 'inactive' | 'new';
-
-export function getStatusColor(status: Status): string {
-    switch (status) {
-        case 'active': return 'green';
-        case 'inactive': return 'red';
-        case 'new': return 'blue';
+    if (!delimiter || typeof delimiter !== 'string') {
+        throw new Error('Invalid delimiter');
     }
-}
 
-// 5
-type StringFormatter = (str: string, uppercase?: boolean) => string;
+    // Получаем заголовки из первой строки
+    const headers = input[0].split(delimiter);
+    
+    if (headers.length === 0) {
+        throw new Error('No headers found');
+    }
 
-export const capitalizeFirst: StringFormatter = (str, uppercase = false) => {
-    let result = str.charAt(0).toUpperCase() + str.slice(1);
-    return uppercase ? result.toUpperCase() : result;
-};
+    const result: Record<string, string | number>[] = [];
 
-export const trimAndFormat: StringFormatter = (str, uppercase = false) => {
-    let result = str.trim();
-    return uppercase ? result.toUpperCase() : result;
-};
-
-// 6
-export function getFirstElement<T>(arr: T[]): T | undefined {
-    return arr[0];
-}
-
-// 7
-interface HasId {
-    id: number;
-}
-
-export function findById<T extends HasId>(items: T[], id: number): T | undefined {
-    for (let i = 0; i < items.length; i++) {
-        if (items[i].id === id) {
-            return items[i];
+    // Обрабатываем строки данных
+    for (let i = 1; i < input.length; i++) {
+        const values = input[i].split(delimiter);
+        
+        // Проверяем соответствие количества столбцов
+        if (values.length !== headers.length) {
+            throw new Error(`Row ${i + 1}: column count mismatch. Expected ${headers.length}, got ${values.length}`);
         }
+
+        const obj: Record<string, string | number> = {};
+        
+        for (let j = 0; j < headers.length; j++) {
+            const value = values[j];
+            // Пытаемся преобразовать в число, если это возможно
+            const numValue = Number(value);
+            obj[headers[j]] = isNaN(numValue) || value === '' ? value : numValue;
+        }
+        
+        result.push(obj);
     }
-    return undefined;
+
+    return result;
 }
 
-console.log(".....1.....");
-const user = createUser(1, "Владимир", "volodimir1445test.com");
-console.log(user);
+/**
+ * Читает CSV файл, преобразует в JSON и записывает в выходной файл
+ * @param input - путь к входному CSV файлу
+ * @param output - путь к выходному JSON файлу
+ * @param delimiter - разделитель столбцов
+ * @returns Promise, который завершается при успешной записи
+ */
+export async function formatCSVFileToJSONFile(
+    input: string, 
+    output: string, 
+    delimiter: string
+): Promise<void> {
+    try {
+        // Читаем входной файл
+        const data = await readFile(input, 'utf-8');
+        
+        // Разбиваем содержимое на строки (удаляем пустые строки)
+        const lines = data.split('\n').filter(line => line.trim() !== '');
+        
+        if (lines.length === 0) {
+            throw new Error('Input file is empty');
+        }
 
-console.log(".....2.....");
-const book1 = createBook({ title: "Капитанская дочка", author: "Пушкин", year: 1949, genre: "fiction" });
-const book2 = createBook({ title: "Книга", author: "Автор", genre: "non-fiction" });
-console.log("С годом:", book1);
-console.log("Без года:", book2);
-
-console.log(".....3.....");
-console.log("Площадь круга (радиус 5):", calculateArea('circle', 5));
-console.log("Площадь квадрата (сторона 4):", calculateArea('square', 4));
-
-console.log(".....4.....");
-console.log("active ->", getStatusColor('active'));
-console.log("inactive ->", getStatusColor('inactive'));
-console.log("new ->", getStatusColor('new'));
-
-console.log(".....5.....");
-console.log("capitalizeFirst:", capitalizeFirst("hello world"));
-console.log("trimAndFormat:", trimAndFormat("  test string  ", true));
-
-console.log(".....6.....");
-console.log("Числа:", getFirstElement([1, 10, 100]));
-console.log("Строки:", getFirstElement(["a", "b", "c"]));
-console.log("Пустой массив:", getFirstElement([]));
-
-console.log(".....7.....");
-const items = [
-    { id: 1, name: "Андрей" },
-    { id: 2, name: "Никита" },
-    { id: 3, name: "Ванч" }
-];
-console.log("Найден id=2:", findById(items, 2));
-console.log("Не найден id=99:", findById(items, 99));
+        // Преобразуем в JSON
+        const jsonData = csvToJSON(lines, delimiter);
+        
+        // Записываем результат с форматированием (2 пробела для читаемости)
+        await writeFile(output, JSON.stringify(jsonData, null, 2), 'utf-8');
+    } catch (error) {
+        // Пробрасываем ошибку с понятным сообщением
+        if (error instanceof Error) {
+            throw new Error(`Failed to process file: ${error.message}`);
+        }
+        throw new Error('Unknown error occurred');
+    }
+}
