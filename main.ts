@@ -2,17 +2,17 @@ import { readFile, writeFile } from 'node:fs/promises';
 
 export function csvToJSON(input: string[], delimiter: string): Record<string, string | number>[] {
     if (!input || input.length === 0) {
-        throw new Error('Input array is empty');
+        throw new Error('Входной массив пуст');
     }
 
     if (!delimiter || typeof delimiter !== 'string') {
-        throw new Error('Invalid delimiter');
+        throw new Error('Некорректный разделитель');
     }
 
     const headers = input[0].split(delimiter);
     
     if (headers.length === 0) {
-        throw new Error('No headers found');
+        throw new Error('Заголовки не найдены');
     }
 
     const result: Record<string, string | number>[] = [];
@@ -21,7 +21,7 @@ export function csvToJSON(input: string[], delimiter: string): Record<string, st
         const values = input[i].split(delimiter);
         
         if (values.length !== headers.length) {
-            throw new Error(`Row ${i + 1}: column count mismatch. Expected ${headers.length}, got ${values.length}`);
+            throw new Error(`Строка ${i + 1}: несоответствие количества столбцов. Ожидалось ${headers.length}, получено ${values.length}`);
         }
 
         const obj: Record<string, string | number> = {};
@@ -49,7 +49,7 @@ export async function formatCSVFileToJSONFile(
         const lines = data.split('\n').filter(line => line.trim() !== '');
         
         if (lines.length === 0) {
-            throw new Error('Input file is empty');
+            throw new Error('Входной файл пуст');
         }
 
         const jsonData = csvToJSON(lines, delimiter);
@@ -57,8 +57,8 @@ export async function formatCSVFileToJSONFile(
         await writeFile(output, JSON.stringify(jsonData, null, 2), 'utf-8');
     } catch (error) {
         if (error instanceof Error) {
-            throw new Error(`Failed to process file: ${error.message}`);
+            throw new Error(`Ошибка обработки файла: ${error.message}`);
         }
-        throw new Error('Unknown error occurred');
+        throw new Error('Произошла неизвестная ошибка');
     }
 }

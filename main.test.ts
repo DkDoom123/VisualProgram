@@ -1,16 +1,17 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { csvToJSON, formatCSVFileToJSONFile } from './main';
-import { readFile, writeFile } from 'node:fs/promises';
+import * as main from './main';
 
 vi.mock('node:fs/promises', () => ({
     readFile: vi.fn(),
     writeFile: vi.fn()
 }));
 
+import { readFile, writeFile } from 'node:fs/promises';
+
 describe('csvToJSON', () => {
-    it('should convert CSV to JSON correctly', () => {
+    it('должен правильно преобразовывать CSV в JSON', () => {
         const input = ["p1;p2;p3:p4", "1;A;b;c", "2;B;v;d"];
-        const result = csvToJSON(input, ';');
+        const result = main.csvToJSON(input, ';');
         
         expect(result).toEqual([
             { p1: 1, p2: 'A', p3: 'b', 'p3:p4': 'c' },
@@ -18,13 +19,13 @@ describe('csvToJSON', () => {
         ]);
     });
 
-    it('should throw error when column count mismatch', () => {
+    it('должен выбрасывать ошибку при несоответствии столбцов', () => {
         const input = ['p1;p2;p3', '1;A'];
-        expect(() => csvToJSON(input, ';')).toThrow();
+        expect(() => main.csvToJSON(input, ';')).toThrow();
     });
 
-    it('should throw error on empty input', () => {
-        expect(() => csvToJSON([], ';')).toThrow();
+    it('должен выбрасывать ошибку при пустом входном массиве', () => {
+        expect(() => main.csvToJSON([], ';')).toThrow();
     });
 });
 
@@ -36,11 +37,11 @@ describe('formatCSVFileToJSONFile', () => {
         vi.clearAllMocks();
     });
 
-    it('should read CSV and write JSON with correct parameters', async () => {
+    it('должен читать CSV и записывать JSON с правильными параметрами', async () => {
         const mockCSVContent = 'p1;p2;p3\n1;A;b\n2;B;v';
         mockReadFile.mockResolvedValue(mockCSVContent);
 
-        await formatCSVFileToJSONFile('input.csv', 'output.json', ';');
+        await main.formatCSVFileToJSONFile('input.csv', 'output.json', ';');
 
         expect(mockReadFile).toHaveBeenCalledWith('input.csv', 'utf-8');
         
@@ -53,12 +54,12 @@ describe('formatCSVFileToJSONFile', () => {
             'utf-8'
         );
     });
-    
-    it('should throw error when file reading fails', async () => {
-        mockReadFile.mockRejectedValue(new Error('File not found'));
+
+    it('должен выбрасывать ошибку при проблемах с чтением файла', async () => {
+        mockReadFile.mockRejectedValue(new Error('Файл не найден'));
 
         await expect(
-            formatCSVFileToJSONFile('input.csv', 'output.json', ';')
+            main.formatCSVFileToJSONFile('input.csv', 'output.json', ';')
         ).rejects.toThrow();
     });
 });
