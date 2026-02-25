@@ -10,12 +10,12 @@ import { readFile, writeFile } from 'node:fs/promises';
 
 describe('csvToJSON', () => {
     it('должен правильно преобразовывать CSV в JSON', () => {
-        const input = ["p1;p2;p3:p4", "1;A;b;c", "2;B;v;d"];
+        const input = ["p1;p2;p3;p4", "1;A;b;c", "2;B;v;d"];
         const result = main.csvToJSON(input, ';');
         
         expect(result).toEqual([
-            { p1: 1, p2: 'A', p3: 'b', 'p3:p4': 'c' },
-            { p1: 2, p2: 'B', p3: 'v', 'p3:p4': 'd' }
+            { p1: 1, p2: 'A', p3: 'b', p4: 'c' },
+            { p1: 2, p2: 'B', p3: 'v', p4: 'd' }
         ]);
     });
 
