@@ -1,65 +1,147 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest';
-import * as main from './main';
+import { describe, it, expect } from 'vitest';
+import {
+  where,
+  sort,
+  groupBy,
+  having,
+  query,
+  User
+} from './main';
 
-vi.mock('node:fs/promises', () => ({
-    readFile: vi.fn(),
-    writeFile: vi.fn()
-}));
+describe('query function tests', () => {
+  const users: User[] = [
+    { id: 1, name: "John", surname: "Doe", age: 34, city: "NY" },
+    { id: 2, name: "John", surname: "Doe", age: 33, city: "NY" },
+    { id: 3, name: "John", surname: "Doe", age: 35, city: "LA" },
+    { id: 4, name: "Mike", surname: "Doe", age: 35, city: "LA" },
+    { id: 5, name: "Anna", surname: "Smith", age: 28, city: "NY" },
+  ];
 
-import { readFile, writeFile } from 'node:fs/promises';
+  const w = where<User>();
+  const s = sort<User>();
+  const gb = groupBy<User>();
+  const h = having<User>();
 
-describe('csvToJSON', () => {
-    it('должен правильно преобразовывать CSV в JSON', () => {
-        const input = ["p1;p2;p3;p4", "1;A;b;c", "2;B;v;d"];
-        const result = main.csvToJSON(input, ';');
-        
-        expect(result).toEqual([
-            { p1: 1, p2: 'A', p3: 'b', p4: 'c' },
-            { p1: 2, p2: 'B', p3: 'v', p4: 'd' }
-        ]);
-    });
+  it('фильтрация и сортировка (пример из задания)', () => {
+    const search = query(
+      w("name", "John"),
+      w("surname", "Doe"),
+      s("age")
+    );
+    
+    const result = search(users);
+    
+    expect(result).toEqual([
+      { id: 2, name: "John", surname: "Doe", age: 33, city: "NY" },
+      { id: 1, name: "John", surname: "Doe", age: 34, city: "NY" },
+      { id: 3, name: "John", surname: "Doe", age: 35, city: "LA" },
+    ]);
+  });
 
-    it('должен выбрасывать ошибку при несоответствии столбцов', () => {
-        const input = ['p1;p2;p3', '1;A'];
-        expect(() => main.csvToJSON(input, ';')).toThrow();
-    });
+  it('группировка и фильтр по группам', () => {
+    const groupAndFilter = query(
+      gb("city"),
+      h((group) => group.items.length > 1)
+    );
+    
+    const grouped = groupAndFilter(users);
+    
+    expect(grouped).toHaveLength(2);
+    expect(grouped[0].key).toBe("NY");
+    expect(grouped[0].items).toHaveLength(3);
+    expect(grouped[1].key).toBe("LA");
+    expect(grouped[1].items).toHaveLength(2);
+  });
 
-    it('должен выбрасывать ошибку при пустом входном массиве', () => {
-        expect(() => main.csvToJSON([], ';')).toThrow();
-    });
-});
+  it('комбинированный конвейер', () => {
+    const pipeline = query(
+      w("surname", "Doe"),
+      gb("city"),
+      h((group) => group.items.some((u) => u.age > 34))
+    );
+    
+    const res = pipeline(users);
+    
+    expect(res).toEqual([
+      {
+        key: "LA",
+        items: [
+          { id: 3, name: "John", surname: "Doe", age: 35, city: "LA" },
+          { id: 4, name: "Mike", surname: "Doe", age: 35, city: "LA" }
+        ]
+      }
+    ]);
+  });
 
-describe('formatCSVFileToJSONFile', () => {
-    const mockReadFile = readFile as unknown as ReturnType<typeof vi.fn>;
-    const mockWriteFile = writeFile as unknown as ReturnType<typeof vi.fn>;
+  it('query с пустым списком шагов', () => {
+    const emptyQuery = query();
+    const result = emptyQuery(users);
+    expect(result).toEqual(users);
+  });
 
-    beforeEach(() => {
-        vi.clearAllMocks();
-    });
+  it('query с одним шагом where', () => {
+    const filterByName = query(w("name", "John"));
+    const result = filterByName(users);
+    
+    expect(result).toHaveLength(3);
+    expect(result.every((u: User) => u.name === "John")).toBe(true);
+  });
 
-    it('должен читать CSV и записывать JSON с правильными параметрами', async () => {
-        const mockCSVContent = 'p1;p2;p3\n1;A;b\n2;B;v';
-        mockReadFile.mockResolvedValue(mockCSVContent);
+  it('query с одним шагом sort', () => {
+    const sortByAge = query(s("age"));
+    const result = sortByAge(users);
+    
+    expect(result[0].age).toBe(28);
+    expect(result[1].age).toBe(33);
+    expect(result[2].age).toBe(34);
+    expect(result[3].age).toBe(35);
+    expect(result[4].age).toBe(35);
+  });
 
-        await main.formatCSVFileToJSONFile('input.csv', 'output.json', ';');
+  it('query с одним шагом groupBy', () => {
+    const groupByCity = query(gb("city"));
+    const result = groupByCity(users);
+    
+    expect(result).toHaveLength(2);
+    const nyGroup = result.find((g: any) => g.key === "NY");
+    const laGroup = result.find((g: any) => g.key === "LA");
+    expect(nyGroup?.items).toHaveLength(3);
+    expect(laGroup?.items).toHaveLength(2);
+  });
 
-        expect(mockReadFile).toHaveBeenCalledWith('input.csv', 'utf-8');
-        
-        expect(mockWriteFile).toHaveBeenCalledWith(
-            'output.json',
-            JSON.stringify([
-                { p1: 1, p2: 'A', p3: 'b' },
-                { p1: 2, p2: 'B', p3: 'v' }
-            ], null, 2),
-            'utf-8'
-        );
-    });
+  it('query с groupBy и having', () => {
+    const pipeline = query(
+      gb("city"),
+      h((group) => group.items.length === 2)
+    );
+    
+    const result = pipeline(users);
+    
+    expect(result).toHaveLength(1);
+    expect(result[0].key).toBe("LA");
+  });
 
-    it('должен выбрасывать ошибку при проблемах с чтением файла', async () => {
-        mockReadFile.mockRejectedValue(new Error('Файл не найден'));
+  it('query с where, groupBy и having', () => {
+    const pipeline = query(
+      w("surname", "Doe"),
+      gb("city"),
+      h((group) => group.items.length > 1)
+    );
+    
+    const result = pipeline(users);
+    
+    expect(result).toHaveLength(2);
+    expect(result[0].key).toBe("NY");
+    expect(result[1].key).toBe("LA");
+  });
 
-        await expect(
-            main.formatCSVFileToJSONFile('input.csv', 'output.json', ';')
-        ).rejects.toThrow();
-    });
+  it('having с предикатом, который отбрасывает все группы', () => {
+    const pipeline = query(
+      gb("city"),
+      h((group) => group.items.length > 10)
+    );
+    
+    const result = pipeline(users);
+    expect(result).toEqual([]);
+  });
 });

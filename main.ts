@@ -1,64 +1,85 @@
-import { readFile, writeFile } from 'node:fs/promises';
+export type Transform<T> = (data: T[]) => T[];
 
-export function csvToJSON(input: string[], delimiter: string): Record<string, string | number>[] {
-    if (!input || input.length === 0) {
-        throw new Error('Входной массив пуст');
-    }
+export type Where<T> = <K extends keyof T>(key: K, value: T[K]) => Transform<T>;
 
-    if (!delimiter || typeof delimiter !== 'string') {
-        throw new Error('Некорректный разделитель');
-    }
+export type Sort<T> = <K extends keyof T>(key: K) => Transform<T>;
 
-    const headers = input[0].split(delimiter);
-    
-    if (headers.length === 0) {
-        throw new Error('Заголовки не найдены');
-    }
+export type Group<T, K extends keyof T> = {
+  key: T[K];
+  items: T[];
+};
 
-    const result: Record<string, string | number>[] = [];
+export type GroupBy<T> = <K extends keyof T>(key: K) => (data: T[]) => Group<T, K>[];
 
-    for (let i = 1; i < input.length; i++) {
-        const values = input[i].split(delimiter);
-        
-        if (values.length !== headers.length) {
-            throw new Error(`Строка ${i + 1}: несоответствие количества столбцов. Ожидалось ${headers.length}, получено ${values.length}`);
+export type GroupTransform<T, K extends keyof T> = (groups: Group<T, K>[]) => Group<T, K>[];
+
+export type Having<T> = <K extends keyof T>(predicate: (group: Group<T, K>) => boolean) => GroupTransform<T, K>;
+
+// Функции для создания шагов
+export function where<T>(): Where<T> {
+  return <K extends keyof T>(key: K, value: T[K]) => {
+    return (data: T[]) => data.filter(item => item[key] === value);
+  };
+}
+
+export function sort<T>(): Sort<T> {
+  return <K extends keyof T>(key: K) => {
+    return (data: T[]) => {
+      return [...data].sort((a, b) => {
+        const av = a[key];
+        const bv = b[key];
+        if (av < bv) return -1;
+        if (av > bv) return 1;
+        return 0;
+      });
+    };
+  };
+}
+
+export function groupBy<T>(): GroupBy<T> {
+  return <K extends keyof T>(key: K) => {
+    return (data: T[]): Group<T, K>[] => {
+      const groupsMap = new Map<T[K], T[]>();
+      
+      for (const item of data) {
+        const keyValue = item[key];
+        if (!groupsMap.has(keyValue)) {
+          groupsMap.set(keyValue, []);
         }
+        groupsMap.get(keyValue)!.push(item);
+      }
+      
+      const result: Group<T, K>[] = [];
+      groupsMap.forEach((items, keyValue) => {
+        result.push({ key: keyValue, items });
+      });
+      
+      return result;
+    };
+  };
+}
 
-        const obj: Record<string, string | number> = {};
-        
-        for (let j = 0; j < headers.length; j++) {
-            const value = values[j];
-            const numValue = Number(value);
-            obj[headers[j]] = isNaN(numValue) || value === '' ? value : numValue;
-        }
-        
-        result.push(obj);
+export function having<T>(): Having<T> {
+  return <K extends keyof T>(predicate: (group: Group<T, K>) => boolean) => {
+    return (groups: Group<T, K>[]) => groups.filter(predicate);
+  };
+}
+
+// Функция query
+export function query<T>(...steps: Function[]): (data: T[]) => any {
+  return (data: T[]) => {
+    let result: any = data;
+    for (const step of steps) {
+      result = step(result);
     }
-
     return result;
+  };
 }
 
-export async function formatCSVFileToJSONFile(
-    input: string, 
-    output: string, 
-    delimiter: string
-): Promise<void> {
-    try {
-        const data = await readFile(input, 'utf-8');
-        
-        const lines = data.split('\n').filter(line => line.trim() !== '');
-        
-        if (lines.length === 0) {
-            throw new Error('Входной файл пуст');
-        }
-
-        const jsonData = csvToJSON(lines, delimiter);
-        
-        await writeFile(output, JSON.stringify(jsonData, null, 2), 'utf-8');
-    } catch (error) {
-        if (error instanceof Error) {
-            throw new Error(`Ошибка обработки файла: ${error.message}`);
-        }
-        throw new Error('Произошла неизвестная ошибка');
-    }
-}
+export type User = {
+  id: number;
+  name: string;
+  surname: string;
+  age: number;
+  city: string;
+};
