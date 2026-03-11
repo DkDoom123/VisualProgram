@@ -6,15 +6,15 @@ const csvData = [
     "2;B;v;d"
 ];
 const jsonResult = csvToJSON(csvData, ';');
-console.log('CSV to JSON result:', JSON.stringify(jsonResult, null, 2));
+console.log('CSV в JSON :', JSON.stringify(jsonResult, null, 2));
 
 async function example() {
     try {
         await formatCSVFileToJSONFile('data.csv', 'data.json', ';');
-        console.log('File converted successfully!');
+        console.log('Успешно!');
     } catch (error) {
         if (error instanceof Error) {
-            console.error('Error:', error.message);
+            console.error('Ошибка:', error.message);
         }
     }
 }
